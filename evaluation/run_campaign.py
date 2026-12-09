@@ -160,7 +160,7 @@ def run(campaign_file, workers=4):
     """Expand a campaign into temporary files and run the evaluation jobs."""
     with open(campaign_file, encoding="utf-8") as file:
         campaign = json.load(file)
-    output = Path("outputs") / Path(campaign_file).stem
+    output = Path(campaign.get("PATH_OUTPUT", "outputs")) / Path(campaign_file).stem
     with TemporaryDirectory() as directory:
         return run_jobs(
             "evaluation.test", create_jobs(campaign, Path(directory)), output,

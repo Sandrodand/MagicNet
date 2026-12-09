@@ -64,6 +64,8 @@ The defaults below refer to the manual runner.
 | `MODE` | `"local"` | `"local"` displays progress in the terminal. `"aws"` prints progress on separate lines and, for manual runs, redirects stdout to a text file under `outputs/`. The campaign launcher captures stdout and stderr in the job log. |
 | `PATHS` | Weather configurations 1–10 under `datasets/` | List of stream paths without the CSV extension or the train and test suffixes. For example, use `datasets/weather_3conf`. The launcher sets a single stream path per job. |
 | `PATH_PERFORMANCE` | `""` | Results directory. Relative paths are placed under `performance/`. Absolute paths are used directly. Each stream or campaign job gets a subdirectory. |
+| `PATH_PERFORMANCE_ROOT` | `"performance"` | Root for relative `PATH_PERFORMANCE` values. Set to `"performance_new"` to keep a new campaign separate. |
+| `PATH_OUTPUT` | `"outputs"` | Root for campaign logs and manual AWS output files. Set to `"outputs_new"` for the new campaign. |
 | `DO_CL` | `True` | Run continual-learning evaluation after each prequential iteration. With `True`, the runner reads `<path>_train.csv` and `<path>_test.csv`. With `False`, it reads `<path>.csv` for prequential evaluation. |
 | `ITERATIONS` | `1` | Number of prequential evaluation repetitions per stream. Each repetition starts with fresh learner instances. |
 | `WRITE_CHECKPOINTS` | `True` | Write the evaluation checkpoints to disk in `checkpoints<suffix>_it<iteration>.pkl`. CL evaluation can still use its in-memory checkpoints when disk writing is disabled. |
@@ -162,6 +164,18 @@ Job names follow `<dataset>_<conf>conf_<detector>`, e.g.
 `weather_3conf_75prec_100rec`. Status is refreshed at each job transition.
 Detection preparation uses the same log layout under `outputs/prepare_detections/`;
 Sentinel reports `processed/total` every 100 points.
+
+The six follow-up campaigns in `evaluation_new/` run only `MAGIC_Net_no_expand`
+on the 59 selected cases. Four GRU files contain 10, 9, 9, and 9 jobs; two LSTM
+files contain 11 jobs each. They reuse the existing base learners and detections
+(including Sentinel), saving results under `performance_new/<rnn>/<job>/` and
+logs under `outputs_new/<campaign>/`.
+
+Run one file on each machine, for example:
+
+```bash
+python -m evaluation.run_campaign --config evaluation_new/magic_no_expand_gru_1.json --workers 4
+```
 
 ```bash
 tail -F outputs/weather_gru/processes/weather_3conf_75prec_100rec.log

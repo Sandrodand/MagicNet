@@ -12,8 +12,10 @@ from evaluation.default_parameters import *
 # Settings for python -m evaluation.test.
 PARAMETERS = {
     "MODE": "local",
-    "PATHS": [f"datasets/weather_{conf}conf" for conf in range(1, 2)],
+    "PATHS": [f"datasets/weather_{conf}conf" for conf in range(1, 11)],
     "PATH_PERFORMANCE": "",
+    "PATH_PERFORMANCE_ROOT": "performance",
+    "PATH_OUTPUT": "outputs",
     "USE_DETECTOR": True,
     # Use None for both rates to run Sentinel.
     "DETECTOR_SIMULATOR_PRECISION": 0.75,
@@ -23,7 +25,7 @@ PARAMETERS = {
     "LOAD_DETECTIONS": True,
     "PATH_LOAD_DETECTIONS": "detections",
     "SAVE_BASE_LEARNER": True,
-    "PATH_BASE_LEARNER": "base_learner",
+    "PATH_BASE_LEARNER": "",
     "UPLOAD_BASE_LEARNER": True,
     "WRITE_CHECKPOINTS": True,
     "BASE_RNN": ["gru"],
@@ -45,7 +47,11 @@ PARAMETERS = {
     "CALLBACK_FUNC": None,
     "OUTPUT_FILE": None,
     "SUFFIX": "",
-    "RNN_LEARNERS": ['cRNN', 'DYNcPNN', 'MAGIC_Net', 'MAGIC_Net_binary', 'MultiHeadCRNN_frozen', 'MultiHeadCRNN_learnable'],
+    "RNN_LEARNERS": [
+        "MAGIC_Net",
+        "DYNcPNN",
+        "cRNN",
+      ],
     "STREAM_LEARNERS": [],
     # The launcher supplies the shared name for the result and log directories.
     "JOB_NAME": None,
@@ -105,7 +111,9 @@ def main(params=None):
         output_file = os.path.basename(paths[0]) + precision_recall_suffix
     eval_cl = None
     if not path_performance.startswith("/"):
-        path_performance = os.path.join("performance", path_performance)
+        path_performance = os.path.join(
+            params.get("PATH_PERFORMANCE_ROOT", "performance"), path_performance
+        )
     if not path_base_learner.startswith("/"):
         path_base_learner = os.path.join("base_learner", path_base_learner)
     make_dir(path_base_learner)
@@ -115,8 +123,9 @@ def main(params=None):
     if mode == "aws" and job_name is None:
         for path in paths:
             print(os.path.basename(path))
-        make_dir("outputs")
-        log_file = open(f"outputs/{output_file}.txt", "w", buffering=1)
+        path_output = params.get("PATH_OUTPUT", "outputs")
+        make_dir(path_output)
+        log_file = open(os.path.join(path_output, f"{output_file}.txt"), "w", buffering=1)
         sys.stdout = log_file
 
     try:
