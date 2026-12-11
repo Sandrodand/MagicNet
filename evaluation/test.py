@@ -116,7 +116,8 @@ def main(params=None):
         )
     if not path_base_learner.startswith("/"):
         path_base_learner = os.path.join("base_learner", path_base_learner)
-    make_dir(path_base_learner)
+    if not params["UPLOAD_BASE_LEARNER"]:
+        make_dir(path_base_learner)
 
     orig_stdout = sys.stdout
     log_file = None
@@ -236,7 +237,13 @@ def main(params=None):
                 filename = "drifts.pkl"
                 if job_name is not None and os.path.abspath(detection_root) == os.path.abspath(path_performance):
                     filename = "prepared_drifts.pkl"
-                with open(os.path.join(detection_root, detection_name, filename), "rb") as file:
+                detection_file = os.path.join(detection_root, detection_name, filename)
+                if not os.path.isfile(detection_file):
+                    raise FileNotFoundError(
+                        f"LOAD_DETECTIONS=True requires an existing detections file: {detection_file}. "
+                        "Prepare the detections first or set LOAD_DETECTIONS=False."
+                    )
+                with open(detection_file, "rb") as file:
                     detections = pickle.load(file)[0]
                 drift_detector = DetectorSimulator(
                     detections=detections, after_prediction=detector_type == "sentinel"

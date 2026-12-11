@@ -85,7 +85,7 @@ The defaults below refer to the manual runner.
 | `DETECTOR_SIMULATOR_RECALL` | `1` | Target fraction of true drifts that trigger a simulated alarm. The simulator rounds to an integer number of detected drifts. With `USE_DETECTOR=True`, setting both precision and recall to `None` selects Sentinel. |
 | `DETECTOR_SIMULATOR_MIN_DELAY` | `0` | Inclusive lower bound on the number of points after a true drift when the simulator can place a matching alarm. |
 | `DETECTOR_SIMULATOR_MAX_DELAY` | `1000` | Exclusive upper bound on that simulated delay. The default interval is 0–999 points, including for 100/100. The runner also uses this parameter to configure rollback for simulated conditions. |
-| `LOAD_DETECTIONS` | `False` | Replay saved alarm indices when enabled. With `False`, the runner generates simulated alarms, runs Sentinel live, or uses supervised boundaries according to the selected detector. Saved Sentinel alarms are applied at their recorded index after prediction and before training. |
+| `LOAD_DETECTIONS` | `False` | Replay saved alarm indices when enabled; a missing expected file raises an error with the required path. With `False`, the runner generates simulated alarms, runs Sentinel live, or uses supervised boundaries according to the selected detector. Saved Sentinel alarms are applied at their recorded index after prediction and before training. |
 | `PATH_LOAD_DETECTIONS` | `None` | Root of the saved detections. With a separate root, the runner reads `<root>/<stream-or-job-name>/drifts.pkl`. With `None`, it uses the results root. When a campaign shares the input and results root, its input file is `prepared_drifts.pkl` inside the job directory. The pickle contains detection lists by iteration and the runner reuses the first list. |
 
 #### Base learners and model dimensions
@@ -94,7 +94,7 @@ The defaults below refer to the manual runner.
 | --- | --- | --- |
 | `SAVE_BASE_LEARNER` | `True` | Save recurrent and initial linear-head weights with architecture/dimension metadata in a `.pt` file, before training. Existing files are reused when loading is enabled. |
 | `PATH_BASE_LEARNER` | `""` | Root directory for initial weights. Relative paths are placed under `base_learner/`, e.g. `base_learner/gru/weather_3conf_train.pt`. |
-| `UPLOAD_BASE_LEARNER` | `True` | Reconstruct a fresh base learner from compatible saved weights. If the file is missing, initialize new weights. Set `False` to initialize new weights even when an archive exists. |
+| `UPLOAD_BASE_LEARNER` | `True` | Reconstruct a fresh base learner from compatible saved weights. Missing directories or expected `.pt` files raise an error with the required path. Set `False` to initialize new weights even when an archive exists. |
 | `BASE_RNN` | `["gru"]` | Recurrent architectures to evaluate. Use `["gru"]`, `["lstm"]`, or `["gru", "lstm"]`. Each architecture runs the selected recurrent methods on the same stream and detector signal. |
 | `SEQ_LEN_PARAM` | `None` | Number of points in the recurrent input sequence. Use `None` for the dataset default. MAGIC Net and MultiHeadCRNN require a sequence length of at least 2. |
 | `BATCH_SIZE_PARAM` | `None` | Number of labeled points per recurrent training minibatch. The evaluator also uses this value to convert rolling metric windows from minibatches to points. `None` uses the dataset default. |
@@ -180,6 +180,43 @@ python -m evaluation.run_campaign --config evaluation_new/magic_no_expand_gru_1.
 ```bash
 tail -F outputs/weather_gru/processes/weather_3conf_75prec_100rec.log
 ```
+
+## Recovered cRNN campaigns
+
+Resume the single-column models prepared in `recovered_crnn/<rnn>/<job>/`
+(`cpnn.pkl` and `metadata.json`) using an existing campaign JSON:
+
+```bash
+python -m evaluation.run_campaign_crnn --config evaluation/campaigns/weather_gru.json --workers 4
+```
+
+Only recovered runs matching the campaign are queued; 100/100 is excluded.
+Missing recoveries are listed in `outputs/crnn/<campaign>/skipped.json`.
+Queue, status and process logs follow the usual layout under that directory,
+with process filenames prefixed by the architecture.
+
+| Optional campaign key | Default | Meaning |
+|---|---|---|
+| `PATH_RECOVERED_CRNN` | `recovered_crnn` | Root containing recovered models and restart metadata. |
+| `PATH_ORIGINAL_PERFORMANCE` | `performance_original/exec` | Original DYNcPNN results, organized by architecture and run. |
+| `PATH_CRNN_PERFORMANCE` | `performance_crnn/exec` | Separate output root, organized by architecture and run. |
+| `PATH_CRNN_OUTPUT` | `outputs/crnn` | Root for queue, status and process logs. |
+
+The worker `evaluation.test_crnn` loads the entire recovered model and optimizer,
+copies DYNcPNN predictions and metric histories before `next_stream_index`,
+rebuilds metric accumulators without training, and continues at that absolute
+index. It applies no detected drifts; supervised boundaries still reset task
+metrics and create CL checkpoints. CL results are recomputed for the recovered
+baseline. Only iteration 0, zero label delay and no preprocessing are supported.
+The original campaign's model-selection and base-learner loading settings are
+irrelevant here. Model dimensions come from the recovered object.
+
+Results use the usual pickle formats and `cRNN_<rnn>` names. `recovery.json`
+records provenance: prefix training times belong to DYNcPNN, not an independently
+timed baseline. DYNcPNN ensemble memory is not copied. Original results and
+recovered input models are never overwritten; rerunning a job replaces its new
+result files. Recovery remains approximate for previously discarded minibatches
+and any ensemble predictions in the reused prefix.
 
 ## Backbones and ablations
 

@@ -396,10 +396,20 @@ class Config:
 
         Archives contain CPU tensors and architecture/dimension metadata only.
         Loading constructs a fresh learner with the current training settings;
-        optimizers, metrics, buffers and counters are never restored. Missing
-        archives initialize a new prototype. Legacy pickle files are ignored.
+        optimizers, metrics, buffers and counters are never restored. When load
+        is True, every requested archive must exist or FileNotFoundError is raised.
+        New prototypes are initialized only when load is False. Legacy pickle
+        files are ignored.
         save writes new initializations atomically and leaves loaded files intact.
         """
+        if load:
+            for rnn in self.base_rnn:
+                filename = os.path.join(root, rnn, f"{dataset}.pt")
+                if not os.path.isfile(filename):
+                    raise FileNotFoundError(
+                        f"UPLOAD_BASE_LEARNER=True requires an existing weights file: {filename}. "
+                        "Prepare the base learners first or set UPLOAD_BASE_LEARNER=False."
+                    )
         for rnn in self.base_rnn:
             filename = os.path.join(root, rnn, f"{dataset}.pt")
             metadata = dict(
@@ -407,7 +417,7 @@ class Config:
                 hidden_size=int(self.hidden_size[rnn]), output_size=int(self.output_size),
                 seq_len=int(self.seq_len), batch_size=int(self.batch_size),
             )
-            if load and os.path.isfile(filename):
+            if load:
                 archive = torch.load(filename, map_location="cpu", weights_only=True)
                 if (
                     not isinstance(archive, dict)
@@ -420,7 +430,7 @@ class Config:
             else:
                 self.base_learner[rnn].reset_base_learner()
                 print(f"{rnn.upper()} base learner initialized.")
-            if save and (not load or not os.path.isfile(filename)):
+            if save and not load:
                 os.makedirs(os.path.dirname(filename), exist_ok=True)
                 column = self.base_learner[rnn].base_learner.columns.columns[0]
                 archive = {
