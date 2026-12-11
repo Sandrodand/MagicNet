@@ -1,0 +1,263 @@
+{
+  "MODE": "aws",
+  "PATH_DATASET": "datasets",
+  "PATH_PERFORMANCE": "lstm",
+  "PATH_LOAD_DETECTIONS": "detections",
+  "SAVE_BASE_LEARNER": true,
+  "PATH_BASE_LEARNER": "",
+  "UPLOAD_BASE_LEARNER": true,
+  "WRITE_CHECKPOINTS": true,
+  "PREPROCESS": null,
+  "DELAY_PARAM": null,
+  "DO_CL": true,
+  "BASE_RNN": [
+    "lstm"
+  ],
+  "DETECTOR_SIMULATOR_MIN_DELAY": 0,
+  "DETECTOR_SIMULATOR_MAX_DELAY": 1000,
+  "ITERATIONS": 1,
+  "CALLBACK_FUNC": null,
+  "OUTPUT_FILE": null,
+  "SUFFIX": "",
+  "PATH_PERFORMANCE_ROOT": "performance_expand",
+  "PATH_OUTPUT": "outputs_expand",
+  "CAMPAIGN": [
+    {
+      "DATASET": "air_quality",
+      "CONFIGURATIONS": [
+        17
+      ],
+      "DETECTOR": [
+        0.5,
+        1.0
+      ],
+      "LOAD_DETECTIONS": true,
+      "RNN_LEARNERS": [
+        "MAGIC_Net_no_expand",
+        "cRNN",
+        "MAGIC_Net",
+        "DYNcPNN"
+      ],
+      "STREAM_LEARNERS": []
+    },
+    {
+      "DATASET": "air_quality",
+      "CONFIGURATIONS": [
+        5
+      ],
+      "DETECTOR": [
+        0.5,
+        1.0
+      ],
+      "LOAD_DETECTIONS": true,
+      "RNN_LEARNERS": [
+        "MAGIC_Net_no_expand",
+        "cRNN",
+        "MAGIC_Net",
+        "DYNcPNN"
+      ],
+      "STREAM_LEARNERS": []
+    },
+    {
+      "DATASET": "air_quality",
+      "CONFIGURATIONS": [
+        7
+      ],
+      "DETECTOR": "sentinel",
+      "LOAD_DETECTIONS": true,
+      "RNN_LEARNERS": [
+        "MAGIC_Net_no_expand",
+        "cRNN",
+        "MAGIC_Net",
+        "DYNcPNN"
+      ],
+      "STREAM_LEARNERS": []
+    },
+    {
+      "DATASET": "air_quality",
+      "CONFIGURATIONS": [
+        8
+      ],
+      "DETECTOR": [
+        0.75,
+        1.0
+      ],
+      "LOAD_DETECTIONS": true,
+      "RNN_LEARNERS": [
+        "MAGIC_Net_no_expand",
+        "cRNN",
+        "MAGIC_Net",
+        "DYNcPNN"
+      ],
+      "STREAM_LEARNERS": []
+    },
+    {
+      "DATASET": "energy",
+      "CONFIGURATIONS": [
+        19
+      ],
+      "DETECTOR": "sentinel",
+      "LOAD_DETECTIONS": true,
+      "RNN_LEARNERS": [
+        "MAGIC_Net_no_expand",
+        "cRNN",
+        "MAGIC_Net",
+        "DYNcPNN"
+      ],
+      "STREAM_LEARNERS": []
+    },
+    {
+      "DATASET": "energy",
+      "CONFIGURATIONS": [
+        1
+      ],
+      "DETECTOR": [
+        0.75,
+        1.0
+      ],
+      "LOAD_DETECTIONS": true,
+      "RNN_LEARNERS": [
+        "MAGIC_Net_no_expand",
+        "cRNN",
+        "MAGIC_Net",
+        "DYNcPNN"
+      ],
+      "STREAM_LEARNERS": []
+    },
+    {
+      "DATASET": "energy",
+      "CONFIGURATIONS": [
+        1
+      ],
+      "DETECTOR": [
+        0.75,
+        0.5
+      ],
+      "LOAD_DETECTIONS": true,
+      "RNN_LEARNERS": [
+        "MAGIC_Net_no_expand",
+        "cRNN",
+        "MAGIC_Net",
+        "DYNcPNN"
+      ],
+      "STREAM_LEARNERS": []
+    },
+    {
+      "DATASET": "energy",
+      "CONFIGURATIONS": [
+        5
+      ],
+      "DETECTOR": "sentinel",
+      "LOAD_DETECTIONS": true,
+      "RNN_LEARNERS": [
+        "MAGIC_Net_no_expand",
+        "cRNN",
+        "MAGIC_Net",
+        "DYNcPNN"
+      ],
+      "STREAM_LEARNERS": []
+    },
+    {
+      "DATASET": "weather",
+      "CONFIGURATIONS": [
+        14
+      ],
+      "DETECTOR": "sentinel",
+      "LOAD_DETECTIONS": true,
+      "RNN_LEARNERS": [
+        "MAGIC_Net_no_expand",
+        "cRNN",
+        "MAGIC_Net",
+        "DYNcPNN"
+      ],
+      "STREAM_LEARNERS": []
+    },
+    {
+      "DATASET": "weather",
+      "CONFIGURATIONS": [
+        20
+      ],
+      "DETECTOR": [
+        0.75,
+        1.0
+      ],
+      "LOAD_DETECTIONS": true,
+      "RNN_LEARNERS": [
+        "MAGIC_Net_no_expand",
+        "cRNN",
+        "MAGIC_Net",
+        "DYNcPNN"
+      ],
+      "STREAM_LEARNERS": []
+    },
+    {
+      "DATASET": "weather",
+      "CONFIGURATIONS": [
+        3
+      ],
+      "DETECTOR": [
+        0.75,
+        0.9
+      ],
+      "LOAD_DETECTIONS": true,
+      "RNN_LEARNERS": [
+        "MAGIC_Net_no_expand",
+        "cRNN",
+        "MAGIC_Net",
+        "DYNcPNN"
+      ],
+      "STREAM_LEARNERS": []
+    },
+    {
+      "DATASET": "weather",
+      "CONFIGURATIONS": [
+        5
+      ],
+      "DETECTOR": [
+        0.75,
+        0.75
+      ],
+      "LOAD_DETECTIONS": true,
+      "RNN_LEARNERS": [
+        "MAGIC_Net_no_expand",
+        "cRNN",
+        "MAGIC_Net",
+        "DYNcPNN"
+      ],
+      "STREAM_LEARNERS": []
+    },
+    {
+      "DATASET": "weather",
+      "CONFIGURATIONS": [
+        8
+      ],
+      "DETECTOR": "sentinel",
+      "LOAD_DETECTIONS": true,
+      "RNN_LEARNERS": [
+        "MAGIC_Net_no_expand",
+        "cRNN",
+        "MAGIC_Net",
+        "DYNcPNN"
+      ],
+      "STREAM_LEARNERS": []
+    },
+    {
+      "DATASET": "weather",
+      "CONFIGURATIONS": [
+        9
+      ],
+      "DETECTOR": [
+        0.75,
+        0.75
+      ],
+      "LOAD_DETECTIONS": true,
+      "RNN_LEARNERS": [
+        "MAGIC_Net_no_expand",
+        "cRNN",
+        "MAGIC_Net",
+        "DYNcPNN"
+      ],
+      "STREAM_LEARNERS": []
+    }
+  ]
+}
