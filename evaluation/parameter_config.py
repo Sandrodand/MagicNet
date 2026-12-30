@@ -15,6 +15,7 @@ from models.cpnn.cpnn import cPNN
 from models.cpnn.dynamic_cpnn import DynamicCPNN
 from evaluation.learner_config import LearnerConfig
 from models.magic.magic_net import MagicNet
+from models.magic.random_magic_net import RandomMagicNet
 from models.mh_crnn.mhcrnn import MultiHeadCrnn
 from models.sml.temporally_augmented_classifier import TemporallyAugmentedClassifier
 from models.sml.temporally_augmented_features_classifier import (
@@ -54,6 +55,7 @@ class Config:
         self.mask_init = "uniform"
         self.ensemble_batches = {rnn: 50 for rnn in self.base_rnn}
         self.selection_batches = {rnn: 25 for rnn in self.base_rnn}
+        self.save_ensemble_masks = False
         self.dyncpnn_selection_batches = {rnn: 50 for rnn in self.base_rnn}
         self.ensemble_th = {rnn: 1.05 for rnn in self.base_rnn}
         self.drift_delay = 1200
@@ -114,6 +116,7 @@ class Config:
         drift_delay=_UNSET,
         selection_batches=None,
         dyncpnn_selection_batches=None,
+        save_ensemble_masks=None,
     ):
         """Update the experiment configuration.
 
@@ -160,6 +163,8 @@ class Config:
             self._update_rnn_parameter("ensemble_batches", ensemble_batches)
         if selection_batches is not None:
             self._update_rnn_parameter("selection_batches", selection_batches)
+        if save_ensemble_masks is not None:
+            self.save_ensemble_masks = save_ensemble_masks
         if dyncpnn_selection_batches is not None:
             self._update_rnn_parameter(
                 "dyncpnn_selection_batches", dyncpnn_selection_batches
@@ -292,6 +297,7 @@ class Config:
             hidden_mult=self.hidden_mult[rnn],
             ensemble_batches=self.ensemble_batches[rnn],
             selection_batches=self.selection_batches[rnn],
+            save_ensemble_masks=self.save_ensemble_masks,
             ensemble_th=self.ensemble_th[rnn],
             base_learner_weights=self.base_learner[rnn].get_base_learner(),
             checkpoint_freq=self.save_column_freq,
@@ -311,6 +317,13 @@ class Config:
         return MagicNet(
             threshold_fn="sigmoid", multi_head=True, ignore_option=False,
             **self._magic_parameters(rnn, "MAGIC_Net_no_ignore", name),
+        )
+
+    def create_random_magic_net(self, rnn=None, name=None):
+        """Create MAGIC with learned masks over the fixed shared random backbone."""
+        return RandomMagicNet(
+            threshold_fn="sigmoid",
+            **self._magic_parameters(rnn, "Random_MAGIC_Net", name),
         )
 
     def create_magic_net_no_expand(self, rnn=None, name=None):
@@ -348,6 +361,13 @@ class Config:
             **self._magic_parameters(rnn, "MAGIC_Net_sh", name),
         )
 
+    def create_magic_net_binary_single_head(self, rnn=None, name=None):
+        """Create single-head MAGIC Net with binary recurrent and classifier masks."""
+        return MagicNet(
+            threshold_fn="binarizer", multi_head=False,
+            **self._magic_parameters(rnn, "MAGIC_Net_binary_sh", name),
+        )
+
     def create_learners(self, rnn_methods, stream_methods=()):
         """Return learner configurations with lazily bound factories.
 
@@ -360,8 +380,10 @@ class Config:
             "cRNN": (self.create_base_cpnn, dict(cpnn=True, drift=False)),
             "cPNN": (self.create_base_cpnn, dict(cpnn=True, drift=True)),
             "MAGIC_Net": (self.create_magic_net, dict(magic=True, drift=True)),
+            "Random_MAGIC_Net": (self.create_random_magic_net, dict(magic=True, drift=True)),
             "MAGIC_Net_sh": (self.create_magic_net_single_head, dict(magic=True, drift=True)),
             "MAGIC_Net_binary": (self.create_magic_net_binary, dict(magic=True, drift=True)),
+            "MAGIC_Net_binary_sh": (self.create_magic_net_binary_single_head, dict(magic=True, drift=True)),
             "MAGIC_Net_no_ignore": (self.create_magic_net_no_ignore, dict(magic=True, drift=True)),
             "MAGIC_Net_no_expand": (self.create_magic_net_no_expand, dict(magic=True, drift=True)),
             "MultiHeadCRNN_frozen": (self.create_multihead_crnn_frozen, dict(magic=True, drift=True)),

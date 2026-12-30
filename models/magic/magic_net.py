@@ -35,6 +35,7 @@ class MagicNet:
         minimum_k_difference=0.04,
         name="MAGIC_Net",
         selection_batches=40,
+        save_ensemble_masks=False,
         **kwargs,
     ):
         """
@@ -76,6 +77,9 @@ class MagicNet:
             to keep.
         selection_batches: int, default: 40.
             Rolling minibatches used for online and final candidate selection.
+        save_ensemble_masks: bool, default: False.
+            Log the winning candidate's effective masks on frozen recurrent
+            connections at selection time, excluding biases and classifier.
         ensemble_th: float, default: 1.05.
             Expand must exceed both the best non-expansion Kappa and that score
             multiplied by this factor.
@@ -155,6 +159,7 @@ class MagicNet:
             name=name,
             ensemble_batches=ensemble_batches,
             selection_batches=selection_batches,
+            save_ensemble_masks=save_ensemble_masks,
             input_size=input_size,
             threshold_fn=threshold_fn,
             hidden_size=hidden_size,

@@ -64,8 +64,8 @@ The defaults below refer to the manual runner.
 | `MODE` | `"local"` | `"local"` displays progress in the terminal. `"aws"` prints progress on separate lines and, for manual runs, redirects stdout to a text file under `outputs/`. The campaign launcher captures stdout and stderr in the job log. |
 | `PATHS` | Weather configurations 1–10 under `datasets/` | List of stream paths without the CSV extension or the train and test suffixes. For example, use `datasets/weather_3conf`. The launcher sets a single stream path per job. |
 | `PATH_PERFORMANCE` | `""` | Results directory. Relative paths are placed under `performance/`. Absolute paths are used directly. Each stream or campaign job gets a subdirectory. |
-| `PATH_PERFORMANCE_ROOT` | `"performance"` | Root for relative `PATH_PERFORMANCE` values. Set to `"performance_new"` to keep a new campaign separate. |
-| `PATH_OUTPUT` | `"outputs"` | Root for campaign logs and manual AWS output files. Set to `"outputs_new"` for the new campaign. |
+| `PATH_PERFORMANCE_ROOT` | `"performance"` | Root for relative `PATH_PERFORMANCE` values. |
+| `PATH_OUTPUT` | `"outputs"` | Root for campaign logs and manual AWS output files. |
 | `DO_CL` | `True` | Run continual-learning evaluation after each prequential iteration. With `True`, the runner reads `<path>_train.csv` and `<path>_test.csv`. With `False`, it reads `<path>.csv` for prequential evaluation. |
 | `ITERATIONS` | `1` | Number of prequential evaluation repetitions per stream. Each repetition starts with fresh learner instances. |
 | `WRITE_CHECKPOINTS` | `True` | Write the evaluation checkpoints to disk in `checkpoints<suffix>_it<iteration>.pkl`. CL evaluation can still use its in-memory checkpoints when disk writing is disabled. |
@@ -119,7 +119,7 @@ listed in `BASE_RNN`.
 
 | Parameter | Default | What it controls |
 | --- | --- | --- |
-| `RNN_LEARNERS` | `["MAGIC_Net"]` | Recurrent methods instantiated for each architecture in `BASE_RNN`. Available names are `cRNN`, `cPNN`, `DYNcPNN`, `MAGIC_Net`, `MAGIC_Net_sh`, `MAGIC_Net_binary`, `MAGIC_Net_no_ignore`, `MAGIC_Net_no_expand`, `MultiHeadCRNN_frozen`, and `MultiHeadCRNN_learnable`. |
+| `RNN_LEARNERS` | `["MAGIC_Net"]` | Recurrent methods instantiated for each architecture in `BASE_RNN`. Available names are `cRNN`, `cPNN`, `DYNcPNN`, `MAGIC_Net`, `Random_MAGIC_Net`, `MAGIC_Net_sh`, `MAGIC_Net_binary`, `MAGIC_Net_binary_sh`, `MAGIC_Net_no_ignore`, `MAGIC_Net_no_expand`, `MultiHeadCRNN_frozen`, and `MultiHeadCRNN_learnable`. |
 | `STREAM_LEARNERS` | `[]` | Optional stream baselines instantiated once per job. Available names are `ARF`, `ARF_TA`, `HAT`, and `HAT_TA`. |
 
 ## Campaigns
@@ -165,58 +165,45 @@ Job names follow `<dataset>_<conf>conf_<detector>`, e.g.
 Detection preparation uses the same log layout under `outputs/prepare_detections/`;
 Sentinel reports `processed/total` every 100 points.
 
-The six follow-up campaigns in `evaluation_new/` run only `MAGIC_Net_no_expand`
-on the 59 selected cases. Four GRU files contain 10, 9, 9, and 9 jobs; two LSTM
-files contain 11 jobs each. They reuse the existing base learners and detections
-(including Sentinel), saving results under `performance_new/<rnn>/<job>/` and
-logs under `outputs_new/<campaign>/`.
-
-Run one file on each machine, for example:
-
-```bash
-python -m evaluation.run_campaign --config evaluation_new/magic_no_expand_gru_1.json --workers 4
-```
-
 ```bash
 tail -F outputs/weather_gru/processes/weather_3conf_75prec_100rec.log
 ```
 
-## Recovered cRNN campaigns
+## Random MAGIC Net
 
-Resume the single-column models prepared in `recovered_crnn/<rnn>/<job>/`
-(`cpnn.pkl` and `metadata.json`) using an existing campaign JSON:
+`Random_MAGIC_Net` freezes recurrent weights and biases from initialization and
+learns sigmoid masks and task heads from the first concept. It supports GRU and
+LSTM, always uses multiple heads, and never expands the backbone. Drift
+comparisons use Mask-Random, Mask-Last (available from the first drift), and
+optional Ignore. Historical concepts retain masks and heads over the fixed
+backbone. Selection, rollback, logging and CL reuse MAGIC's existing machinery.
 
 ```bash
-python -m evaluation.run_campaign_crnn --config evaluation/campaigns/weather_gru.json --workers 4
+python -m evaluation.run_campaign --config evaluation/campaigns_random/random_magic.json --workers 4
 ```
 
-Only recovered runs matching the campaign are queued; 100/100 is excluded.
-Missing recoveries are listed in `outputs/crnn/<campaign>/skipped.json`.
-Queue, status and process logs follow the usual layout under that directory,
-with process filenames prefixed by the architecture.
+The supplied JSON compares MAGIC and Random MAGIC on three datasets,
+configurations 1–20, with 100/100 detectors and GRU. For a separate LSTM campaign,
+set `BASE_RNN` to `["lstm"]` and `PATH_PERFORMANCE` to `"random_magic/lstm"`.
+The supplied GRU campaign saves results in
+`performance/random_magic/gru/<job>/`; queue and process logs are in
+`outputs/random_magic/`. Checkpoint files follow
+`WRITE_CHECKPOINTS` (currently `true` in this campaign).
 
-| Optional campaign key | Default | Meaning |
-|---|---|---|
-| `PATH_RECOVERED_CRNN` | `recovered_crnn` | Root containing recovered models and restart metadata. |
-| `PATH_ORIGINAL_PERFORMANCE` | `performance_original/exec` | Original DYNcPNN results, organized by architecture and run. |
-| `PATH_CRNN_PERFORMANCE` | `performance_crnn/exec` | Separate output root, organized by architecture and run. |
-| `PATH_CRNN_OUTPUT` | `outputs/crnn` | Root for queue, status and process logs. |
+## Binary single-head MAGIC Net
 
-The worker `evaluation.test_crnn` loads the entire recovered model and optimizer,
-copies DYNcPNN predictions and metric histories before `next_stream_index`,
-rebuilds metric accumulators without training, and continues at that absolute
-index. It applies no detected drifts; supervised boundaries still reset task
-metrics and create CL checkpoints. CL results are recomputed for the recovered
-baseline. Only iteration 0, zero label delay and no preprocessing are supported.
-The original campaign's model-selection and base-learner loading settings are
-irrelevant here. Model dimensions come from the recovered object.
+`MAGIC_Net_binary_sh` combines binary masks with a shared output head. Masks
+cover recurrent weights and biases and the classifier weights. The classifier
+bias is stored separately for each historical task. Both GRU and LSTM are
+supported, with the usual Ignore, Mask-Random, Mask-Last, expansion, rollback,
+retention and CL behavior.
 
-Results use the usual pickle formats and `cRNN_<rnn>` names. `recovery.json`
-records provenance: prefix training times belong to DYNcPNN, not an independently
-timed baseline. DYNcPNN ensemble memory is not copied. Original results and
-recovered input models are never overwritten; rerunning a job replaces its new
-result files. Recovery remains approximate for previously discarded minibatches
-and any ensemble predictions in the reused prefix.
+Select this variant through `RNN_LEARNERS` in a job or campaign JSON, or in the
+manual runner:
+
+```python
+PARAMETERS["RNN_LEARNERS"] = ["MAGIC_Net_binary_sh"]
+```
 
 ## Backbones and ablations
 
@@ -228,16 +215,12 @@ PARAMETERS["HIDDEN_SIZE_PARAM"] = {"gru": None, "lstm": None}
 PARAMETERS["RNN_LEARNERS"] = ["MAGIC_Net", "MultiHeadCRNN_frozen", "DYNcPNN"]
 ```
 
-Within each architecture, methods receive independent copies of the same base
-learner. Archives use `<PATH_BASE_LEARNER>/<gru_or_lstm>/<dataset>.pt` and contain
-only weights and metadata. Loading validates architecture and dimensions, then
-constructs a new learner with a fresh Adam optimizer, metrics and buffers while
-preserving the experiment's random-generator state. Old `.pkl` base learners are
-not read; regenerate initializations with `python -m evaluation.prepare_base_learner`.
-All methods share the initial weights and optimizer settings and follow the
-same training trajectory before the first detection. Results distinguish architectures,
-e.g. `MAGIC_Net_gru` and `MAGIC_Net_lstm`. Direct `Config` factories accept
-`rnn="gru"` or `rnn="lstm"`; omission is allowed only with one architecture.
+Base-learner archives use
+`<PATH_BASE_LEARNER>/<gru_or_lstm>/<dataset>.pt` and contain weights and metadata.
+Loading validates architecture and dimensions and creates a fresh learner and
+optimizer. Results distinguish architectures, e.g. `MAGIC_Net_gru` and
+`MAGIC_Net_lstm`. Direct `Config` factories accept `rnn="gru"` or `rnn="lstm"`;
+omission is allowed only with one architecture.
 
 MultiHeadCRNN compares `HeadOnly` (new head), optional `Ignore` (current model),
 and optional `Expand` (larger hidden size and new head). The frozen variant uses

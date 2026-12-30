@@ -329,6 +329,16 @@ class PiggyBackRNN(nn.Module):
             freeze_mask.update(module.create_freezemask())
         return freeze_mask
 
+    def get_frozen_piggymasks(self, freeze_masks):
+        """Snapshot effective input/recurrent masks on frozen weights, on CPU."""
+        effective = self.get_piggymasks(threshold=True)
+        result = {}
+        for key in ("weight_ih", "weight_hh"):
+            values = effective["mask_real_" + key]
+            frozen = freeze_masks[key].to(values.device).ne(0)
+            result[key] = values[frozen].cpu().numpy().copy()
+        return result
+
     def get_piggymasks(self, threshold=True):
         """Return detached copies of the effective masks or their raw logits."""
         piggymasks = {}

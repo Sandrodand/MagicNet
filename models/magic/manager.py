@@ -46,6 +46,7 @@ class MagicManager(object):
         minimum_k_difference=0.04,
         name="MAGIC_Net",
         selection_batches=40,
+        save_ensemble_masks=False,
     ):
         """
         Parameters
@@ -59,6 +60,8 @@ class MagicManager(object):
             after a drift detection.
         selection_batches : int, default: 40
             Rolling minibatches used for online and final candidate selection.
+        save_ensemble_masks : bool, default: False
+            Store effective masks on frozen recurrent connections of the winner.
         lr : float, default: 0.01
             Learning rate for the optimizer.
         input_size : int, default: 4
@@ -137,6 +140,7 @@ class MagicManager(object):
         self.ensemble_th = ensemble_th
         self.ensemble_choices = []
         self.ensemble_perf = []
+        self.save_ensemble_masks = save_ensemble_masks
         self.biases = {}
         self.output_size = output_size
 
@@ -206,6 +210,7 @@ class MagicManager(object):
         self.__dict__.update(state)
         # Older pickle checkpoints did not retain timestamped predictions.
         self.__dict__.setdefault("pending_predictions", {})
+        self.__dict__.setdefault("save_ensemble_masks", False)
         if self.grace_period is None or self.grace_period <= 0:
             self.in_grace_period = False
         self.__dict__.setdefault("grace_period_counter", 0)
@@ -573,6 +578,12 @@ class MagicManager(object):
                 self.ensemble["Ignore"], archive_backbone=has_trainable_weights
             )
 
+        mask_snapshot = {}
+        if self.save_ensemble_masks:
+            mask_snapshot["chosen_piggymasks"] = self.ensemble[
+                best_model
+            ].get_frozen_piggymasks(self.ensemble_masks[best_model])
+
         self.ensemble_choices.append(
             {
                 "training_counter": self.training_counter - self.ensemble_batches,
@@ -583,6 +594,8 @@ class MagicManager(object):
                     k: self.selection_perf[k].get() for k in self.current_perf
                 },
                 "chosen_model_size": compute_model_size(self.ensemble[best_model]),
+                "chosen_hidden_size": self.ensemble[best_model].hidden_size,
+                **mask_snapshot,
                 **retention,
             }
         )

@@ -157,15 +157,30 @@ def run_jobs(module, job_files, output, workers=4):
 
 
 def run(campaign_file, workers=4):
-    """Expand a campaign into temporary files and run the evaluation jobs."""
+    """Expand one campaign or a JSON list of campaigns into a shared job queue."""
     with open(campaign_file, encoding="utf-8") as file:
         campaign = json.load(file)
-    output = Path(campaign.get("PATH_OUTPUT", "outputs")) / Path(campaign_file).stem
-    with TemporaryDirectory() as directory:
-        return run_jobs(
-            "evaluation.test", create_jobs(campaign, Path(directory)), output,
-            workers,
-        )
+    campaigns = campaign if isinstance(campaign, list) else [campaign]
+    if not campaigns:
+        raise ValueError("The campaign list must not be empty")
+    output_root = Path(campaigns[0].get("PATH_OUTPUT", "outputs"))
+    output = output_root / Path(campaign_file).stem
+    with TemporaryDirectory() as temporary:
+        jobs = []
+        for index, campaign in enumerate(campaigns, start=1):
+            if Path(campaign.get("PATH_OUTPUT", "outputs")) != output_root:
+                raise ValueError("Campaigns sharing a queue must use the same PATH_OUTPUT")
+            directory = Path(temporary) / str(index)
+            directory.mkdir()
+            for job_file in create_jobs(campaign, directory):
+                if len(campaigns) > 1:
+                    # Keep logs distinct when architectures share the same run name.
+                    architectures = "_".join(campaign.get("BASE_RNN", PARAMETERS["BASE_RNN"]))
+                    renamed = job_file.with_name(f"{index}_{architectures}_{job_file.name}")
+                    job_file.rename(renamed)
+                    job_file = renamed
+                jobs.append(job_file)
+        return run_jobs("evaluation.test", jobs, output, workers)
 
 
 if __name__ == "__main__":
